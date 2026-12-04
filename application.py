@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from src.pipeline.predict_pipeline import CustomData, PredictPipeline
+from src.schemas import PredictionForm
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -38,22 +39,16 @@ def predict_form(request: Request):
 @app.post("/predictdata", response_class=HTMLResponse, name="predict_datapoint")
 def predict_datapoint(
     request: Request,
-    gender: str = Form(...),
-    ethnicity: str = Form(...),
-    parental_level_of_education: str = Form(...),
-    lunch: str = Form(...),
-    test_preparation_course: str = Form(...),
-    reading_score: float = Form(...),
-    writing_score: float = Form(...),
+    form_data: PredictionForm = Form(),
 ):
     data = CustomData(
-        gender=gender,
-        race_ethnicity=ethnicity,
-        parental_level_of_education=parental_level_of_education,
-        lunch=lunch,
-        test_preparation_course=test_preparation_course,
-        reading_score=reading_score,
-        writing_score=writing_score,
+        gender=form_data.gender,
+        race_ethnicity=form_data.ethnicity,
+        parental_level_of_education=form_data.parental_level_of_education,
+        lunch=form_data.lunch,
+        test_preparation_course=form_data.test_preparation_course,
+        reading_score=form_data.reading_score,
+        writing_score=form_data.writing_score,
     )
     prediction = PredictPipeline().predict(data.get_data_as_data_frame())
 
