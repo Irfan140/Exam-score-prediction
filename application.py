@@ -1,46 +1,68 @@
-from flask import Flask,request,render_template
-import numpy as np
-import pandas as pd
+from pathlib import Path
 
-from sklearn.preprocessing import StandardScaler
-from src.pipeline.predict_pipeline import CustomData,PredictPipeline
+import uvicorn
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
-application=Flask(__name__)
+from src.pipeline.predict_pipeline import CustomData, PredictPipeline
 
-app=application
 
-## Route for a home page
+PROJECT_ROOT = Path(__file__).resolve().parent
 
-@app.route('/')
-def index():
-    return render_template('index.html') 
+app = FastAPI()
+application = app
+app.mount("/static", StaticFiles(directory=PROJECT_ROOT / "static"), name="static")
+templates = Jinja2Templates(directory=PROJECT_ROOT / "templates")
 
-@app.route('/predictdata',methods=['GET','POST'])
-def predict_datapoint():
-    if request.method=='GET':
-        return render_template('home.html')
-    else:
-        data=CustomData(
-            gender=request.form.get('gender'),
-            race_ethnicity=request.form.get('ethnicity'),
-            parental_level_of_education=request.form.get('parental_level_of_education'),
-            lunch=request.form.get('lunch'),
-            test_preparation_course=request.form.get('test_preparation_course'),
-            reading_score=float(request.form.get('writing_score')),
-            writing_score=float(request.form.get('reading_score'))
 
-        )
-        pred_df=data.get_data_as_data_frame()
-        print(pred_df)
-        print("Before Prediction")
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={},
+    )
 
-        predict_pipeline=PredictPipeline()
-        print("Mid Prediction")
-        results=predict_pipeline.predict(pred_df)
-        print("after Prediction")
-        return render_template('home.html',results=results[0])
-    
 
-if __name__=="__main__":
-    app.run(host="0.0.0.0")
-       
+@app.get("/predictdata", response_class=HTMLResponse, name="predict_form")
+def predict_form(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="home.html",
+        context={"results": None},
+    )
+
+
+@app.post("/predictdata", response_class=HTMLResponse, name="predict_datapoint")
+def predict_datapoint(
+    request: Request,
+    gender: str = Form(...),
+    ethnicity: str = Form(...),
+    parental_level_of_education: str = Form(...),
+    lunch: str = Form(...),
+    test_preparation_course: str = Form(...),
+    reading_score: float = Form(...),
+    writing_score: float = Form(...),
+):
+    data = CustomData(
+        gender=gender,
+        race_ethnicity=ethnicity,
+        parental_level_of_education=parental_level_of_education,
+        lunch=lunch,
+        test_preparation_course=test_preparation_course,
+        reading_score=reading_score,
+        writing_score=writing_score,
+    )
+    prediction = PredictPipeline().predict(data.get_data_as_data_frame())
+
+    return templates.TemplateResponse(
+        request=request,
+        name="home.html",
+        context={"results": prediction[0]},
+    )
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)

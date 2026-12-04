@@ -5,6 +5,8 @@ matplotlib
 scikit-learn
 catboost
 xgboost
-Flask
-gunicorn # for render deployment
+fastapi
+uvicorn
+jinja2
+python-multipart
 # -e .
