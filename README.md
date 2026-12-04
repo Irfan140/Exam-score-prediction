@@ -16,7 +16,7 @@ This project predicts the **Math Score** of a student based on various inputs us
 
 ## 🔧 Tech Stack:
 - **Machine Learning**: Python, Scikit-learn
-- **Backend**: Flask
+- **Backend**: FastAPI
 - **Frontend**: HTML, CSS
 - **Deployment**: Render (or any preferred platform)
 
@@ -37,11 +37,15 @@ This project predicts the **Math Score** of a student based on various inputs us
 1. Clone the repository:
    ```bash
    git clone https://github.com/Irfan140/Exam-score-prediction.git
+   ```
 2. Install dependencies:
    ```bash
    pip install -r requirements.txt
-3. Run the Flask app:
+   ```
+3. Start the FastAPI app:
    ```bash
-   python app.py
+   uvicorn application:app --host 0.0.0.0 --port 8000
+   ```
+4. Open `http://localhost:8000` (interactive API docs are at `http://localhost:8000/docs`).
 
 👉 **Try it live here**: [Math Score Predictor](https://exam-score-prediction-w267.onrender.com/predictdata)
