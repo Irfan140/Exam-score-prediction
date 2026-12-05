@@ -29,8 +29,14 @@ This project predicts the **Math Score** of a student based on various inputs us
 - **CatBoosting Regressor**
 - **AdaBoost Regressor**
 
-## 📈 Accuracy:
-- The model achieved an accuracy of **over 87%** using various algorithms.
+## 📊 Measured Metrics
+
+Best model: **Linear Regression**. Its best parameters from `experiments/best_params.json` are `{}` (the model has no configured search parameters).
+
+| Split | R² | RMSE | MAE |
+| --- | ---: | ---: | ---: |
+| Train | 0.8743 | 5.3231 | 4.2667 |
+| Test | 0.8804 | 5.3940 | 4.2148 |
 
 ## 🚀 How to Run:
 
