@@ -14,6 +14,14 @@ categorical_columns:
   - lunch
   - test_preparation_course
 
+preprocessing:
+  numerical_imputer_strategy: median
+  categorical_imputer_strategy: most_frequent
+  categorical_handle_unknown: error
+  numerical_scaler_with_mean: true
+  categorical_scaler_with_mean: false
+  sparse_threshold: 0.3
+
 output_paths:
   raw_data: artifacts/data.csv
   train_data: artifacts/train.csv

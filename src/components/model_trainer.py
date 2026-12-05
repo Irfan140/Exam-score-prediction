@@ -1,6 +1,6 @@
-import os
 import sys
-from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping
 
 from catboost import CatBoostRegressor
 from sklearn.ensemble import (
@@ -9,26 +9,58 @@ from sklearn.ensemble import (
     RandomForestRegressor,
 )
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import r2_score
-from sklearn.neighbors import KNeighborsRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.tree import DecisionTreeRegressor
 from xgboost import XGBRegressor
 
 from src.exception import CustomException
 from src.logger import logging
 
-from src.utils import save_object,evaluate_models
+from src.utils import save_object
 
-@dataclass
-class ModelTrainerConfig:
-    trained_model_file_path=os.path.join("artifacts","model.pkl")
+
+MODEL_REGISTRY = {
+    "RandomForestRegressor": RandomForestRegressor,
+    "DecisionTreeRegressor": DecisionTreeRegressor,
+    "GradientBoostingRegressor": GradientBoostingRegressor,
+    "LinearRegression": LinearRegression,
+    "XGBRegressor": XGBRegressor,
+    "CatBoostRegressor": CatBoostRegressor,
+    "AdaBoostRegressor": AdaBoostRegressor,
+}
 
 class ModelTrainer:
-    def __init__(self):
-        self.model_trainer_config=ModelTrainerConfig()
+    def __init__(
+        self,
+        model_config: Mapping[str, Any],
+        trained_model_path: str | Path,
+    ):
+        self.model_config = model_config
+        self.trained_model_path = Path(trained_model_path)
 
+    def _create_models(
+        self,
+        params_by_model: Mapping[str, Mapping[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        params_by_model = params_by_model or {}
+        models = {}
+        for name, specification in self.model_config["models"].items():
+            class_name = specification["class"]
+            try:
+                model_class = MODEL_REGISTRY[class_name]
+            except KeyError as error:
+                raise ValueError(f"Unknown model class {class_name!r} for {name}.") from error
+            model_params = dict(specification.get("init_params", {}))
+            model_params.update(params_by_model.get(name, {}))
+            models[name] = model_class(**model_params)
+        return models
 
-    def initiate_model_trainer(self,train_array,test_array):
+    def initiate_model_trainer(
+        self,
+        train_array,
+        test_array,
+        params_by_model: Mapping[str, Mapping[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         try:
             logging.info("Split training and test input data")
             X_train,y_train,X_test,y_test=(
@@ -37,83 +69,47 @@ class ModelTrainer:
                 test_array[:,:-1],
                 test_array[:,-1]
             )
-            models = {
-                "Random Forest": RandomForestRegressor(),
-                "Decision Tree": DecisionTreeRegressor(),
-                "Gradient Boosting": GradientBoostingRegressor(),
-                "Linear Regression": LinearRegression(),
-                "XGBRegressor": XGBRegressor(),
-                "CatBoosting Regressor": CatBoostRegressor(verbose=False),
-                "AdaBoost Regressor": AdaBoostRegressor(),
-            }
-            params={
-                "Decision Tree": {
-                    'criterion':['squared_error', 'friedman_mse', 'absolute_error', 'poisson'],
-                    # 'splitter':['best','random'],
-                    # 'max_features':['sqrt','log2'],
-                },
-                "Random Forest":{
-                    # 'criterion':['squared_error', 'friedman_mse', 'absolute_error', 'poisson'],
-                 
-                    # 'max_features':['sqrt','log2',None],
-                    'n_estimators': [8,16,32,64,128,256]
-                },
-                "Gradient Boosting":{
-                    # 'loss':['squared_error', 'huber', 'absolute_error', 'quantile'],
-                    'learning_rate':[.1,.01,.05,.001],
-                    'subsample':[0.6,0.7,0.75,0.8,0.85,0.9],
-                    # 'criterion':['squared_error', 'friedman_mse'],
-                    # 'max_features':['auto','sqrt','log2'],
-                    'n_estimators': [8,16,32,64,128,256]
-                },
-                "Linear Regression":{},
-                "XGBRegressor":{
-                    'learning_rate':[.1,.01,.05,.001],
-                    'n_estimators': [8,16,32,64,128,256]
-                },
-                "CatBoosting Regressor":{
-                    'depth': [6,8,10],
-                    'learning_rate': [0.01, 0.05, 0.1],
-                    'iterations': [30, 50, 100]
-                },
-                "AdaBoost Regressor":{
-                    'learning_rate':[.1,.01,0.5,.001],
-                    # 'loss':['linear','square','exponential'],
-                    'n_estimators': [8,16,32,64,128,256]
+            models = self._create_models(params_by_model)
+            model_report: dict[str, Any] = {}
+            for name, model in models.items():
+                model.fit(X_train, y_train)
+                train_predictions = model.predict(X_train)
+                test_predictions = model.predict(X_test)
+                model_report[name] = {
+                    "train": self._metrics(y_train, train_predictions),
+                    "test": self._metrics(y_test, test_predictions),
                 }
-                
-            }
 
-            model_report:dict=evaluate_models(X_train=X_train,y_train=y_train,X_test=X_test,y_test=y_test,
-                                             models=models,param=params)
-            
-            ## To get best model score from dict
-            best_model_score = max(sorted(model_report.values()))
-
-            ## To get best model name from dict
-
-            best_model_name = list(model_report.keys())[
-                list(model_report.values()).index(best_model_score)
-            ]
+            best_model_name = max(
+                model_report,
+                key=lambda model_name: model_report[model_name]["test"]["r2"],
+            )
+            best_model_score = model_report[best_model_name]["test"]["r2"]
             best_model = models[best_model_name]
 
-            if best_model_score<0.6:
+            if best_model_score < float(self.model_config["best_score_threshold"]):
                 raise CustomException("No best model found")
             logging.info(f"Best model found  on both training and testing dataset")
 
             save_object(
-                file_path=self.model_trainer_config.trained_model_file_path,
+                file_path=self.trained_model_path,
                 obj=best_model
             )
-
-            predicted=best_model.predict(X_test)
-
-            r2_square = r2_score(y_test, predicted)
-            return r2_square
-            
-
-
-
-            
+            selected_params = dict(params_by_model or {}).get(best_model_name, {})
+            return {
+                "best_model": best_model_name,
+                "best_params": selected_params,
+                "best_test_r2": best_model_score,
+                "model_path": str(self.trained_model_path),
+                "metrics": model_report,
+            }
         except Exception as e:
             raise CustomException(e,sys)
+
+    @staticmethod
+    def _metrics(actual, predictions) -> dict[str, float]:
+        return {
+            "r2": float(r2_score(actual, predictions)),
+            "rmse": float(mean_squared_error(actual, predictions) ** 0.5),
+            "mae": float(mean_absolute_error(actual, predictions)),
+        }
