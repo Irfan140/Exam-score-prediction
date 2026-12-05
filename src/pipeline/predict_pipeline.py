@@ -1,21 +1,24 @@
-import os
 import sys
+from pathlib import Path
+
 import pandas as pd
+
+from src.config import load_pipeline_config
 from src.exception import CustomException
 from src.utils import load_object
 
 
 class PredictPipeline:
-    def __init__(self):
-        pass
+    def __init__(self, config_path: str | Path = "configs/train.yaml"):
+        config = load_pipeline_config(config_path)
+        self.model_path = config["paths"]["model"]
+        self.preprocessor_path = config["paths"]["preprocessor"]
 
     def predict(self,features):
         try:
-            model_path=os.path.join("artifacts","model.pkl")
-            preprocessor_path=os.path.join('artifacts','preprocessor.pkl')
             print("Before Loading")
-            model=load_object(file_path=model_path)
-            preprocessor=load_object(file_path=preprocessor_path)
+            model=load_object(file_path=self.model_path)
+            preprocessor=load_object(file_path=self.preprocessor_path)
             print("After Loading")
             data_scaled=preprocessor.transform(features)
             if hasattr(data_scaled, "toarray"):
