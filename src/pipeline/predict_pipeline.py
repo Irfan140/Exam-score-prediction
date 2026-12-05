@@ -18,6 +18,8 @@ class PredictPipeline:
             preprocessor=load_object(file_path=preprocessor_path)
             print("After Loading")
             data_scaled=preprocessor.transform(features)
+            if hasattr(data_scaled, "toarray"):
+                data_scaled = data_scaled.toarray()
             preds=model.predict(data_scaled)
             return preds
         
