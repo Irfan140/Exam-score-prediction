@@ -1,0 +1,20 @@
+source_path: notebook/data/stud.csv
+target_column: math_score
+test_size: 0.2
+random_state: 42
+
+numerical_columns:
+  - writing_score
+  - reading_score
+
+categorical_columns:
+  - gender
+  - race_ethnicity
+  - parental_level_of_education
+  - lunch
+  - test_preparation_course
+
+output_paths:
+  raw_data: artifacts/data.csv
+  train_data: artifacts/train.csv
+  test_data: artifacts/test.csv

@@ -1,0 +1,26 @@
+experiment_name: exam-score-prediction
+seed: 42
+
+data_config: configs/data.yaml
+model_config: configs/model.yaml
+
+paths:
+  model: artifacts/model.pkl
+  preprocessor: artifacts/preprocessor.pkl
+  training_metrics: outputs/training/metrics.json
+  evaluation_metrics: outputs/evaluation/metrics.json
+
+mlflow:
+  enabled: true
+  tracking_uri: https://dagshub.com/irfanmehmud140/Exam-score-prediction.mlflow
+  local_tracking_uri: experiments/mlruns
+  experiment_name: exam-score-prediction
+  tuning_experiment_name: exam-score-prediction-tuning
+
+tuning:
+  n_trials: 20
+  cv_folds: 3
+  study_name: exam-score-prediction
+  journal_path: experiments/optuna.log
+  best_params_path: experiments/best_params.json
+  timeout_seconds: null
