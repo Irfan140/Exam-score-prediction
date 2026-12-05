@@ -1,13 +1,16 @@
-pandas
-numpy
-seaborn
-matplotlib
-scikit-learn
-catboost
-xgboost
+pandas>=2.2
+numpy>=1.26
+seaborn>=0.13
+matplotlib>=3.8
+scikit-learn>=1.4
+catboost>=1.2
+xgboost>=2.1
 fastapi>=0.114.0
-uvicorn
-jinja2
-python-multipart
+uvicorn>=0.30
+jinja2>=3.1
+python-multipart>=0.0.9
 pydantic>=2.0
-# -e .
+mlflow>=2.14
+optuna>=3.6
+python-dotenv>=1.0
+PyYAML>=6.0

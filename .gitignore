@@ -177,3 +177,16 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Project runtime outputs and local credentials
+.env
+.env.*
+!.env.example
+/artifacts/*.pkl
+/artifacts/*.csv
+/outputs/
+/experiments/
+/data/
+/logs/
+__pycache__/
+*.py[cod]
