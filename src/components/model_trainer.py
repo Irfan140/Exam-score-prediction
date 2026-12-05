@@ -29,6 +29,23 @@ MODEL_REGISTRY = {
     "AdaBoostRegressor": AdaBoostRegressor,
 }
 
+
+def create_model(
+    model_name: str,
+    model_config: Mapping[str, Any],
+    params: Mapping[str, Any] | None = None,
+) -> Any:
+    specification = model_config["models"][model_name]
+    class_name = specification["class"]
+    try:
+        model_class = MODEL_REGISTRY[class_name]
+    except KeyError as error:
+        raise ValueError(f"Unknown model class {class_name!r} for {model_name}.") from error
+    model_params = dict(specification.get("init_params", {}))
+    model_params.update(params or {})
+    return model_class(**model_params)
+
+
 class ModelTrainer:
     def __init__(
         self,
@@ -44,15 +61,12 @@ class ModelTrainer:
     ) -> dict[str, Any]:
         params_by_model = params_by_model or {}
         models = {}
-        for name, specification in self.model_config["models"].items():
-            class_name = specification["class"]
-            try:
-                model_class = MODEL_REGISTRY[class_name]
-            except KeyError as error:
-                raise ValueError(f"Unknown model class {class_name!r} for {name}.") from error
-            model_params = dict(specification.get("init_params", {}))
-            model_params.update(params_by_model.get(name, {}))
-            models[name] = model_class(**model_params)
+        for name in self.model_config["models"]:
+            models[name] = create_model(
+                name,
+                self.model_config,
+                params=params_by_model.get(name),
+            )
         return models
 
     def initiate_model_trainer(
