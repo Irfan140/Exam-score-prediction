@@ -66,6 +66,12 @@ def run_training(
 ) -> dict[str, Any]:
     load_environment()
     config = load_pipeline_config(config_path)
+    effective_params_file = params_file
+    if effective_params_file is None:
+        saved_params = Path(config["tuning"]["best_params_path"])
+        if saved_params.is_file():
+            effective_params_file = saved_params
+    params_by_model = _load_params(effective_params_file)
     tracker_config = config["mlflow"]
     tracker = MLflowTracker(
         enabled=bool(tracker_config["enabled"]),
@@ -78,12 +84,12 @@ def run_training(
     try:
         tracker.start_run()
         params = _flatten_config(config)
-        for model_name, model_params in _load_params(params_file).items():
+        for model_name, model_params in params_by_model.items():
             for key, value in model_params.items():
                 params[f"selected_params.{model_name}.{key}"] = value
         tracker.log_params(params)
 
-        result = TrainingPipeline(config).run(_load_params(params_file))
+        result = TrainingPipeline(config).run(params_by_model)
         metrics_path = Path(config["paths"]["training_metrics"])
         metrics_path.parent.mkdir(parents=True, exist_ok=True)
         with metrics_path.open("w", encoding="utf-8") as handle:
